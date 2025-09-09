@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gerador de Senhas GG</title>
+  <meta name="description" content="Gere senhas fortes com maiúsculas, minúsculas, números e símbolos. Copie com um clique e veja a força/entropia em tempo real." />
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827cc; /* gray-900 with alpha */
+      --text:#e5e7eb; /* gray-200 */
+      --muted:#94a3b8; /* slate-400 */
+      --accent:#22c55e; /* green-500 */
+      --danger:#ef4444; /* red-500 */
+      --warn:#f59e0b; /* amber-500 */
+      --card:#111827; /* gray-900 */
+      --chip:#1f2937; /* gray-800 */
+      --border:#334155; /* slate-700 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Arial,sans-serif;background:radial-gradient(1200px 800px at 80% -10%,#1e293b 0%,#0f172a 60%), var(--bg);color:var(--text);}
+    .container{max-width:960px;margin:40px auto;padding:20px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .title{font-size:clamp(24px,4vw,36px);font-weight:800;letter-spacing:0.3px}
+    .subtitle{color:var(--muted);font-size:14px}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02));border:1px solid var(--border);backdrop-filter:blur(6px);border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.25);}
+    .row{display:flex;gap:12px;align-items:center}
+    .stack{display:flex;flex-direction:column;gap:12px}
+    .controls{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+    .controls > div{grid-column:span 12}
+    @media(min-width:720px){.controls > .half{grid-column:span 6}}
+    .output{display:flex;gap:10px;align-items:center}
+    .out-field{flex:1;background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:14px 14px;font-size:18px;letter-spacing:0.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    button{border:1px solid var(--border);background:#0b1220;color:var(--text);padding:12px 14px;border-radius:12px;font-weight:600;cursor:pointer;transition:transform .04s ease,opacity .2s ease,border-color .2s}
+    button:hover{border-color:#64748b}
+    button:active{transform:translateY(1px)}
+    .btn-primary{background:linear-gradient(180deg,#16a34a,#15803d);border-color:#15803d}
+    .btn-primary:hover{filter:brightness(1.03)}
+    .chip{background:var(--chip);border:1px solid var(--border);padding:6px 10px;border-radius:999px;color:#cbd5e1;font-size:12px}
+    .meter{height:10px;background:#0b1220;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+    .meter > div{height:100%;width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b,#22c55e);transition:width .25s ease}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+    .ad-slot{background:rgba(148,163,184,.12);border:1px dashed var(--border);border-radius:12px;padding:16px;text-align:center;color:#cbd5e1}
+    footer{margin-top:28px;color:#94a3b8;font-size:12px}
+    label{font-size:14px;color:#cbd5e1}
+    input[type="range"]{width:100%}
+    .small{font-size:12px;color:#94a3b8}
+    a{color:#93c5fd}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="title">🔐 Gerador de Senhas Fortes</div>
+        <div class="subtitle">Gere senhas seguras com um clique. Copie e use. Sem salvar nada em servidor.</div>
+      </div>
+      <div class="row">
+        <span class="chip">100% local</span>
+        <span class="chip">Open‑source</span>
+      </div>
+    </header>
+
+    <!-- Área principal -->
+    <section class="panel" style="padding:18px">
+      <div class="stack">
+        <!-- Saída e ações -->
+        <div class="output">
+          <input id="password" class="out-field" type="text" readonly value="Clique em Gerar para criar uma senha forte" />
+          <button id="btn-generate" class="btn-primary">Gerar</button>
+          <button id="btn-copy">Copiar</button>
+        </div>
+
+        <!-- Métricas -->
+        <div class="grid">
+          <div class="card" style="grid-column: span 8;">
+            <div class="row" style="justify-content:space-between">
+              <label>Força da senha <span id="strength-label" class="chip" style="margin-left:8px">—</span></label>
+              <span class="small">Entropia: <strong id="entropy">0</strong> bits</span>
+            </div>
+            <div class="meter" style="margin-top:8px"><div id="meter-bar"></div></div>
+          </div>
+          <div class="card" style="grid-column: span 4;">
+            <div class="small">Dica: use 16+ caracteres e todos os conjuntos (Aa 0-9 !@#).</div>
+          </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="controls">
+          <div class="half">
+            <label for="len">Comprimento: <strong id="len-val">16</strong></label>
+            <input id="len" type="range" min="6" max="64" value="16" />
+          </div>
+          <div class="half">
+            <label>Conjuntos de caracteres</label>
+            <div class="row" style="flex-wrap:wrap;gap:10px">
+              <label class="chip"><input id="lower" type="checkbox" checked />&nbsp; minúsculas (a‑z)</label>
+              <label class="chip"><input id="upper" type="checkbox" checked />&nbsp; MAIÚSCULAS (A‑Z)</label>
+              <label class="chip"><input id="digits" type="checkbox" checked />&nbsp; números (0‑9)</label>
+              <label class="chip"><input id="symbols" type="checkbox" checked />&nbsp; símbolos (!@#$…)</label>
+              <label class="chip"><input id="no-amb" type="checkbox" />&nbsp; evitar ambíguos (0,O,l,1,|)</label>
+            </div>
+          </div>
+          <div>
+            <label class="row" style="justify-content:space-between">
+              <span>Garantir pelo menos 1 de cada conjunto selecionado</span>
+              <input id="ensure-each" type="checkbox" checked />
+            </label>
+          </div>
+        </div>
+
+        <!-- Espaços para anúncios -->
+        <div class="grid">
+          <div class="ad-slot" style="grid-column: span 6;">Espaço para anúncio 1 (adicione seu código do AdSense aqui)</div>
+          <div class="ad-slot" style="grid-column: span 6;">Espaço para anúncio 2 (adicione seu código do AdSense aqui)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ/SEO + mais espaço de anúncio -->
+    <section class="grid" style="margin-top:18px">
+      <div class="card" style="grid-column: span 8;">
+        <h2 style="margin:0 0 8px 0">O que torna uma senha forte?</h2>
+        <p class="small">Uma senha forte combina comprimento (idealmente 16+), variedade de caracteres (maiúsculas, minúsculas, números e símbolos) e ausência de padrões fáceis de adivinhar.</p>
+        <h3 style="margin:12px 0 6px">Como a força é calculada?</h3>
+        <p class="small">Estimamos a <em>entropia</em> como <code>tamanho × log2(tamanho_do_conjunto)</code>. Quanto maior a entropia, mais combinações possíveis.</p>
+      </div>
+      <div class="ad-slot" style="grid-column: span 4; display:flex;align-items:center;justify-content:center">Espaço para anúncio 3</div>
+    </section>
+
+    <footer>
+      <p>Feito com ❤️ por você. Este gerador roda 100% no seu navegador — nenhuma senha é enviada para servidores.</p>
+    </footer>
+  </div>
+
+  <script>
+    // Conjuntos de caracteres
+    const SETS = {
+      lower: "abcdefghijklmnopqrstuvwxyz",
+      upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      digits: "0123456789",
+      symbols: "!@#$%^&*()_+[]{};:,.<>?/~-=|",
+      amb: "0Ool1|"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // UI refs
+    const out = $("password");
+    const btnGen = $("btn-generate");
+    const btnCopy = $("btn-copy");
+    const len = $("len");
+    const lenVal = $("len-val");
+    const lower = $("lower");
+    const upper = $("upper");
+    const digits = $("digits");
+    const symbols = $("symbols");
+    const noAmb = $("no-amb");
+    const ensureEach = $("ensure-each");
+    const entropy = $("entropy");
+    const meterBar = $("meter-bar");
+    const strengthLabel = $("strength-label");
+
+    // Atualiza label do range
+    len.addEventListener('input', () => { lenVal.textContent = len.value; updateStrengthPreview(); });
+    [lower,upper,digits,symbols,noAmb,ensureEach].forEach(el=>el.addEventListener('change', updateStrengthPreview));
+
+    // Gerar número aleatório criptograficamente seguro
+    function randInt(max){
+      // retorna inteiro no intervalo [0, max)
+      const array = new Uint32Array(1);
+      window.crypto.getRandomValues(array);
+      return array[0] % max;
+    }
+
+    function buildPool(){
+      let pool = "";
+      if(lower.checked) pool += SETS.lower;
+      if(upper.checked) pool += SETS.upper;
+      if(digits.checked) pool += SETS.digits;
+      if(symbols.checked) pool += SETS.symbols;
+      if(noAmb.checked){
+        // Remove caracteres ambíguos
+        pool = [...pool].filter(ch => !SETS.amb.includes(ch)).join("");
+      }
+      return pool;
+    }
+
+    function generatePassword(){
+      const L = parseInt(len.value,10);
+      let pool = buildPool();
+      if(pool.length === 0){
+        alert("Selecione ao menos um conjunto de caracteres.");
+        return;
+      }
+
+      // Garante pelo menos 1 de cada conjunto marcado (opcional)
+      let required = [];
+      if(ensureEach.checked){
+        if(lower.checked) required.push(pick(SETS.lower, noAmb.checked));
+        if(upper.checked) required.push(pick(SETS.upper, noAmb.checked));
+        if(digits.checked) required.push(pick(SETS.digits, noAmb.checked));
+        if(symbols.checked) required.push(pick(SETS.symbols, noAmb.checked));
+        if(required.length > L){
+          alert("Aumente o comprimento para acomodar todos os conjuntos selecionados.");
+          return;
+        }
+      }
+
+      let chars = [];
+      // Preenche com aleatórios do pool
+      for(let i=0;i<L - required.length;i++){
+        chars.push(pool[randInt(pool.length)]);
+      }
+      // Insere os obrigatórios
+      chars.push(...required);
+      // Embaralha (Fisher–Yates)
+      for(let i=chars.length-1;i>0;i--){
+        const j = randInt(i+1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+      }
+      const pwd = chars.join("");
+      out.value = pwd;
+      updateStrengthPreview(pwd, pool.length);
+    }
+
+    function pick(set, dropAmb){
+      let s = set;
+      if(dropAmb){ s = [...s].filter(ch => !SETS.amb.includes(ch)).join(""); }
+      return s[randInt(s.length)];
+    }
+
+    function calcEntropy(length, poolSize){
+      if(!poolSize || !length) return 0;
+      return Math.round(length * (Math.log2(poolSize)));
+    }
+
+    function updateStrengthPreview(currentPwd = out.value, poolSize = buildPool().length){
+      const L = currentPwd && currentPwd.indexOf(' ') === -1 ? currentPwd.length : parseInt(len.value,10);
+      const e = calcEntropy(L, poolSize);
+      entropy.textContent = e;
+
+      // Define força de maneira simples por faixas de entropia
+      let label = "Fraca", pct = 20;
+      if(e >= 40 && e < 60){ label = "Média"; pct = 45; }
+      if(e >= 60 && e < 80){ label = "Forte"; pct = 70; }
+      if(e >= 80){ label = "Excelente"; pct = 100; }
+      strengthLabel.textContent = label;
+      meterBar.style.width = pct + "%";
+    }
+
+    async function copyToClipboard(){
+      const val = out.value || "";
+      if(!val || val.startsWith("Clique em Gerar")) return;
+      try{
+        await navigator.clipboard.writeText(val);
+        toast("Senha copiada!");
+      }catch(err){
+        // fallback
+        out.select(); document.execCommand('copy');
+        toast("Senha copiada!");
+      }
+    }
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed';
+      t.style.bottom='20px';
+      t.style.left='50%';
+      t.style.transform='translateX(-50%)';
+      t.style.background='#111827';
+      t.style.border='1px solid var(--border)';
+      t.style.padding='10px 14px';
+      t.style.borderRadius='10px';
+      t.style.boxShadow='0 10px 25px rgba(0,0,0,.35)';
+      t.style.color='var(--text)';
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.remove(); }, 1400);
+    }
+
+    // Eventos
+    btnGen.addEventListener('click', generatePassword);
+    btnCopy.addEventListener('click', copyToClipboard);
+
+    // Primeira leitura
+    updateStrengthPreview();
+  </script>
+</body>
+</html>
